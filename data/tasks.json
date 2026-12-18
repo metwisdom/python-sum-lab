@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Write code",
+    "project": "CLI Tool",
+    "status": "done",
+    "assigned_to": "Alex"
+  },
+  {
+    "title": "Write tests",
+    "project": "CLI Tool",
+    "status": "todo",
+    "assigned_to": "Sam"
+  }
+]
