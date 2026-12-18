@@ -54,6 +54,11 @@ def add_project(args):
         return
 
     projects = load("projects")
+    for existing_project in projects:
+        if existing_project["title"] == args.title:
+            console.print(f"[red]Project '{args.title}' already exists[/red]")
+            return
+
     project = Project(args.title, args.user, args.description, args.due_date or "")
     projects.append(project.to_dict())
     save("projects", projects)
@@ -95,7 +100,30 @@ def add_task(args):
         console.print(f"[red]Project '{args.project}' not found[/red]")
         return
 
+    if args.assigned_to:
+        users = load("users")
+        assignee_exists = False
+        for user in users:
+            if user["name"] == args.assigned_to:
+                assignee_exists = True
+                break
+
+        if not assignee_exists:
+            console.print(f"[red]User '{args.assigned_to}' not found[/red]")
+            return
+
     tasks = load("tasks")
+    for existing_task in tasks:
+        if (
+            existing_task["project"] == args.project
+            and existing_task["title"] == args.title
+        ):
+            console.print(
+                f"[red]Task '{args.title}' already exists in project "
+                f"'{args.project}'[/red]"
+            )
+            return
+
     task = Task(args.title, args.project, assigned_to=args.assigned_to or "")
     tasks.append(task.to_dict())
     save("tasks", tasks)
@@ -125,14 +153,24 @@ def list_tasks(args):
 
 def complete_task(args):
     tasks = load("tasks")
-    task_found = False
+    matching_tasks = []
     for task in tasks:
-        if task["title"] == args.task:
-            task["status"] = "done"
-            task_found = True
-    if not task_found:
-        console.print(f"[red]Task '{args.task}' not found[/red]")
+        if task["title"] == args.task and task["project"] == args.project:
+            matching_tasks.append(task)
+
+    if not matching_tasks:
+        console.print(
+            f"[red]Task '{args.task}' not found in project '{args.project}'[/red]"
+        )
         return
+    if len(matching_tasks) > 1:
+        console.print(
+            f"[red]Multiple tasks named '{args.task}' found in project "
+            f"'{args.project}'; no task was completed[/red]"
+        )
+        return
+
+    matching_tasks[0]["status"] = "done"
     save("tasks", tasks)
     console.print(f"[green]✓ Completed[/green] {args.task}")
 
@@ -165,6 +203,7 @@ def build_parser():
     task_list_parser.add_argument("--project", required=True)
 
     complete_task_parser = sub.add_parser("complete-task")
+    complete_task_parser.add_argument("--project", required=True)
     complete_task_parser.add_argument("--task", required=True)
 
     return parser
